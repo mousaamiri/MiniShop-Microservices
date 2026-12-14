@@ -123,8 +123,12 @@ All services use the same versions so restores stay reproducible.
 | `Swashbuckle.AspNetCore` | `11.0.1` |
 | `Microsoft.AspNetCore.Mvc.Testing` | `11.0.1` (tests) |
 | `Microsoft.EntityFrameworkCore.Sqlite` | `11.0.1` (tests) |
+| `Microsoft.EntityFrameworkCore.InMemory` | `11.0.1` (tests) |
 
 `MediatR` is pinned to 12.5.0 on purpose: 13 and later are commercial releases.
+Tests may use either the SQLite or the InMemory provider; the InMemory provider is the simpler choice and is preferred unless a test needs real SQL behaviour.
+
+`dotnet-ef` 11.0.1 is installed globally, so migrations can be generated with `dotnet ef migrations add <Name> --project src/<Name>.Api`.
 
 ## 9. Cross-cutting implementation rules
 
