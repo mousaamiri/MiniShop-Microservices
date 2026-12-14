@@ -86,10 +86,11 @@ docker compose up --build
 
 ## نتایج
 
-- `dotnet build Catalog.sln` بدون خطا انجام شد.
+- `dotnet build Catalog.sln` بدون خطا و بدون هشدار انجام شد.
 - `dotnet test` با ۱۱ تست موفق و بدون شکست اجرا شد.
 - Migration اولیه در `src/Catalog.Api/Data/Migrations` تولید و ثبت شده است.
-- اجرای مستقل با Docker Compose و بررسی `GET /health` انجام شد.
+- سرویس به‌صورت محلی و با اتصال به یک PostgreSQL واقعی اجرا شد؛ `GET /health` پاسخ ۲۰۰ داد و ساخت و خواندن محصول با توکن Admin و Customer به‌صورت واقعی آزموده شد.
+- ساخت ایمیج با `docker compose build` در این محیط تأیید نشد: ایمیج پایه‌ی `mcr.microsoft.com/dotnet/sdk:11.0` هنگام دریافت از رجیستری ناقص دانلود شد و `dotnet restore` داخل کانتینر با خطای `file too short` شکست خورد. این مشکل مربوط به محیط است، نه Dockerfile؛ روی شبکه‌ی سالم باید با `docker compose up --build` بررسی شود.
 
 محدودیت‌های شناخته‌شده:
 
