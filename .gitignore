@@ -31,6 +31,9 @@ Thumbs.db
 # Docker
 *.pid
 
+# Git worktrees used during parallel development
+.worktrees/
+
 # Logs
 logs/
 *.log
