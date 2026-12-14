@@ -1,0 +1,40 @@
+services:
+  identity-db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: identity_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+    ports:
+      - "5441:5432"
+    volumes:
+      - identity-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d identity_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  identity-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      ASPNETCORE_URLS: http://+:8080
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__Default: Host=identity-db;Port=5432;Database=identity_db;Username=postgres;Password=${POSTGRES_PASSWORD:-postgres}
+      Database__MigrateOnStartup: "true"
+      Cors__AllowedOrigins: ${CORS_ALLOWED_ORIGINS:-}
+      Jwt__Issuer: ${JWT_ISSUER:-minishop-identity}
+      Jwt__Audience: ${JWT_AUDIENCE:-minishop-clients}
+      Jwt__SigningKey: ${JWT_SIGNING_KEY:-development-only-signing-key-change-me-32+}
+      Seed__AdminEmail: ${SEED_ADMIN_EMAIL:-admin@minishop.local}
+      Seed__AdminPassword: ${SEED_ADMIN_PASSWORD:-Admin123!}
+    ports:
+      - "5101:8080"
+    depends_on:
+      identity-db:
+        condition: service_healthy
+
+volumes:
+  identity-db-data:

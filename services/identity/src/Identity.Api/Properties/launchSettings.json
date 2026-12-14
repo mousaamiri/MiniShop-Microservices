@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json.schemastore.org/launchsettings.json",
+  "profiles": {
+    "http": {
+      "commandName": "Project",
+      "dotnetRunMessages": true,
+      "launchBrowser": false,
+      "applicationUrl": "http://localhost:5101",
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "ConnectionStrings__Default": "Host=localhost;Port=5441;Database=identity_db;Username=postgres;Password=postgres",
+        "Database__MigrateOnStartup": "true",
+        "Jwt__Issuer": "minishop-identity",
+        "Jwt__Audience": "minishop-clients",
+        "Jwt__SigningKey": "development-signing-key-change-me-0123456789",
+        "Seed__AdminEmail": "admin@minishop.local",
+        "Seed__AdminPassword": "Admin123!"
+      }
+    }
+  }
+}
