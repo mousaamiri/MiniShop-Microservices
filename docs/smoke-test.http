@@ -1,0 +1,123 @@
+### MiniShop end-to-end smoke test
+### Works with the Visual Studio / VS Code REST Client.
+### Start the whole stack first:  docker compose up --build
+### Then run the requests top to bottom.
+
+@identity = http://localhost:5101
+@catalog = http://localhost:5102
+@orders = http://localhost:5103
+@payments = http://localhost:5104
+
+@adminEmail = admin@minishop.local
+@adminPassword = Admin123!
+@customerEmail = customer@minishop.local
+@customerPassword = Customer123!
+
+### 1. Health checks (anonymous)
+GET {{identity}}/health
+
+###
+GET {{catalog}}/health
+
+###
+GET {{orders}}/health
+
+###
+GET {{payments}}/health
+
+### 2. Admin login (seeded at startup)
+# @name adminLogin
+POST {{identity}}/api/v1/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{adminEmail}}",
+  "password": "{{adminPassword}}"
+}
+
+### 3. Create a product as Admin
+# @name createProduct
+POST {{catalog}}/api/v1/products
+Content-Type: application/json
+Authorization: Bearer {{adminLogin.response.body.$.accessToken}}
+
+{
+  "name": "Smoke test product",
+  "description": "Created by the end-to-end smoke test",
+  "price": 125000
+}
+
+### 4. Register a customer (anonymous)
+POST {{identity}}/api/v1/auth/register
+Content-Type: application/json
+
+{
+  "email": "{{customerEmail}}",
+  "password": "{{customerPassword}}",
+  "fullName": "Smoke Test Customer"
+}
+
+### 5. Customer login
+# @name customerLogin
+POST {{identity}}/api/v1/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{customerEmail}}",
+  "password": "{{customerPassword}}"
+}
+
+### 6. Read the current customer
+GET {{identity}}/api/v1/users/me
+Authorization: Bearer {{customerLogin.response.body.$.accessToken}}
+
+### 7. Customer lists products
+GET {{catalog}}/api/v1/products?page=1&pageSize=20
+Authorization: Bearer {{customerLogin.response.body.$.accessToken}}
+
+### 8. Customer places an order (price is snapshotted from the fake catalog client)
+# @name placeOrder
+POST {{orders}}/api/v1/orders
+Content-Type: application/json
+Authorization: Bearer {{customerLogin.response.body.$.accessToken}}
+
+{
+  "items": [
+    {
+      "productId": "{{createProduct.response.body.$.id}}",
+      "quantity": 2
+    }
+  ]
+}
+
+### 9. Customer reads their own orders
+GET {{orders}}/api/v1/orders/mine
+Authorization: Bearer {{customerLogin.response.body.$.accessToken}}
+
+### 10. Customer creates a payment for the order
+# @name createPayment
+POST {{payments}}/api/v1/payments
+Content-Type: application/json
+Authorization: Bearer {{customerLogin.response.body.$.accessToken}}
+
+{
+  "orderId": "{{placeOrder.response.body.$.id}}",
+  "amount": {{placeOrder.response.body.$.totalAmount}}
+}
+
+### 11. Simulate the gateway callback and confirm the payment
+# @name confirmPayment
+POST {{payments}}/api/v1/payments/{{createPayment.response.body.$.id}}/confirm?simulateFailure=false
+Authorization: Bearer {{customerLogin.response.body.$.accessToken}}
+
+### 12. Confirm again to prove idempotency (same result, no duplicate event)
+POST {{payments}}/api/v1/payments/{{createPayment.response.body.$.id}}/confirm?simulateFailure=false
+Authorization: Bearer {{customerLogin.response.body.$.accessToken}}
+
+### 13. Admin lists all orders and payments
+GET {{orders}}/api/v1/orders
+Authorization: Bearer {{adminLogin.response.body.$.accessToken}}
+
+###
+GET {{payments}}/api/v1/payments
+Authorization: Bearer {{adminLogin.response.body.$.accessToken}}
