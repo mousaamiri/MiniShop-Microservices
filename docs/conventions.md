@@ -79,6 +79,9 @@ Events are `record` types with `EventId` (Guid) and `OccurredAtUtc` (DateTime) p
 | Event | Service | Fields |
 | --- | --- | --- |
 | `UserRegistered` | Identity | `EventId`, `OccurredAtUtc`, `UserId`, `Email`, `FullName`, `Role` |
+| `ProductCreated` | Catalog | `EventId`, `OccurredAtUtc`, `ProductId`, `Name`, `Price` |
+| `ProductUpdated` | Catalog | `EventId`, `OccurredAtUtc`, `ProductId`, `Name`, `Price` |
+| `ProductDeactivated` | Catalog | `EventId`, `OccurredAtUtc`, `ProductId` |
 | `OrderPlaced` | Orders | `EventId`, `OccurredAtUtc`, `OrderId`, `UserId`, `TotalAmount`, `ItemCount` |
 | `PaymentSucceeded` | Payments | `EventId`, `OccurredAtUtc`, `PaymentId`, `OrderId`, `UserId`, `Amount` |
 | `PaymentFailed` | Payments | `EventId`, `OccurredAtUtc`, `PaymentId`, `OrderId`, `UserId`, `Amount`, `Reason` |
