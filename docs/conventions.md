@@ -56,6 +56,7 @@ All configuration is read from environment variables. Double underscore `__` map
 - Every API route is under `/api/v1`.
 - `GET /health` is anonymous and returns `200` with `{ "status": "Healthy", "service": "<name>" }`.
 - `POST /api/v1/auth/register` and `POST /api/v1/auth/login` are anonymous (Identity only).
+- `POST /api/v1/auth/refresh` is also anonymous by design: the refresh token in the body is itself the credential, so no access token can be required.
 - Every other endpoint requires a valid JWT.
 
 ## 5. Error format
