@@ -2,7 +2,7 @@ using Identity.Api.Abstractions;
 using Identity.Api.Data;
 using Identity.Api.Dtos;
 using Identity.Api.Entities;
-using Identity.Api.Events;
+using MiniShop.Contracts.Identity;
 using Identity.Api.Infrastructure;
 using Identity.Api.Services;
 using MediatR;

@@ -5,19 +5,14 @@ using Identity.Api.Data;
 using Identity.Api.Entities;
 using Identity.Api.Infrastructure;
 using Identity.Api.Services;
+using MassTransit;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
-using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
-
-builder.Host.UseSerilog((context, services, configuration) => configuration
-    .ReadFrom.Configuration(context.Configuration)
-    .Enrich.FromLogContext()
-    .WriteTo.Console());
 
 var jwtIssuer = builder.Configuration["Jwt:Issuer"] ?? "minishop-identity";
 var jwtAudience = builder.Configuration["Jwt:Audience"] ?? "minishop-clients";
@@ -36,18 +31,39 @@ if (string.IsNullOrWhiteSpace(connectionString))
         "ConnectionStrings:Default must be configured. Set the ConnectionStrings__Default environment variable.");
 }
 
+var rabbitMqHost = builder.Configuration["RabbitMq:HostName"];
+if (string.IsNullOrWhiteSpace(rabbitMqHost))
+{
+    throw new InvalidOperationException(
+        "RabbitMq:HostName must be configured. Set the RabbitMq__HostName environment variable.");
+}
+
 builder.Services.AddDbContext<IdentityDbContext>(options => options.UseNpgsql(connectionString));
 builder.Services.AddMediatR(configuration => configuration.RegisterServicesFromAssemblyContaining<Program>());
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.Configure<JwtOptions>(builder.Configuration.GetSection("Jwt"));
 builder.Services.AddScoped<TokenService>();
-builder.Services.AddSingleton<IEventPublisher, LoggingEventPublisher>();
+builder.Services.AddScoped<IEventPublisher, MassTransitEventPublisher>();
 builder.Services.AddExceptionHandler<AppExceptionHandler>();
 builder.Services.AddProblemDetails();
 builder.Services
     .AddControllers()
     .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+
+builder.Services.AddMassTransit(busConfigurator =>
+{
+    busConfigurator.SetKebabCaseEndpointNameFormatter();
+    busConfigurator.UsingRabbitMq((context, rabbitConfigurator) =>
+    {
+        rabbitConfigurator.Host(new Uri(rabbitMqHost), hostConfigurator =>
+        {
+            hostConfigurator.Username(builder.Configuration["RabbitMq:Username"]!);
+            hostConfigurator.Password(builder.Configuration["RabbitMq:Password"]!);
+        });
+        rabbitConfigurator.ConfigureEndpoints(context);
+    });
+});
 
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -113,7 +129,6 @@ await DatabaseInitializer.InitializeAsync(app.Services, app.Configuration);
 
 app.UseMiddleware<CorrelationIdMiddleware>();
 app.UseExceptionHandler();
-app.UseSerilogRequestLogging();
 app.UseSwagger();
 app.UseSwaggerUI();
 

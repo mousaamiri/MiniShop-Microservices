@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Orders.Api.Abstractions;
 using Orders.Api.Data;
 using Orders.Api.Entities;
-using Orders.Api.Events;
+using MiniShop.Contracts.Orders;
 
 namespace Orders.Api.Services;
 

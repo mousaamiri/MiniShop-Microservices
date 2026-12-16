@@ -52,7 +52,7 @@ cd services/catalog
 dotnet run --project src/Catalog.Api
 ```
 
-پیش از اجرا باید متغیرهای محیطی بخش بعد تنظیم شوند و یک PostgreSQL روی پورت `5442` در دسترس باشد.
+پیش از اجرا یک PostgreSQL روی پورت `5442` و RabbitMQ روی پورت `5672` باید در دسترس باشند؛ مقادیر توسعه در `src/Catalog.Api/appsettings.Development.json` آمده است و متغیرهای محیطی بر آن اولویت دارند.
 
 ### اجرای با Docker
 
@@ -61,7 +61,7 @@ cd services/catalog
 docker compose up --build
 ```
 
-این فایل Compose فقط سرویس Catalog و دیتابیس اختصاصی آن را بالا می‌آورد. API روی پورت `5102` و PostgreSQL روی پورت `5442` در دسترس است.
+این فایل Compose سرویس Catalog، دیتابیس اختصاصی آن و RabbitMQ را بالا می‌آورد. API روی پورت `5102`، PostgreSQL روی پورت `5442` و RabbitMQ روی پورت `5672` در دسترس هستند.
 
 ### متغیرهای Environment
 
@@ -73,12 +73,15 @@ docker compose up --build
 | `Jwt__Issuer` | صادرکننده‌ی توکن |
 | `Jwt__Audience` | مخاطب توکن |
 | `Jwt__SigningKey` | کلید امضای HS256 (حداقل ۳۲ کاراکتر) |
+| `RabbitMq__HostName` | آدرس میزبان RabbitMQ (مثلاً `rabbitmq://localhost`) |
+| `RabbitMq__Username` | نام کاربری RabbitMQ |
+| `RabbitMq__Password` | رمز RabbitMQ |
 
 ## مفاهیم کلیدی
 
 - **دیتابیس اختصاصی:** سرویس فقط به `catalog_db` دسترسی دارد و هیچ Join یا FK بین‌سرویسی وجود ندارد (`src/Catalog.Api/Data/CatalogDbContext.cs`).
 - **اعتبارسنجی مستقل JWT:** توکن بدون تماس با سرویس Identity اعتبارسنجی می‌شود (`src/Catalog.Api/Program.cs`).
-- **مرز Interface برای رویداد:** انتشار رویداد پشت `IEventPublisher` قرار دارد و پیاده‌سازی فعلی فقط لاگ می‌کند (`src/Catalog.Api/Abstractions/IEventPublisher.cs` و `src/Catalog.Api/Infrastructure/LoggingEventPublisher.cs`).
+- **مرز Interface برای رویداد:** انتشار رویداد پشت `IEventPublisher` قرار دارد و پیاده‌سازی آن `MassTransitEventPublisher` است که رویدادهای `shared/MiniShop.Contracts/Catalog` (نیم‌اسپیس `MiniShop.Contracts.Catalog`) را روی RabbitMQ منتشر می‌کند (`src/Catalog.Api/Abstractions/IEventPublisher.cs` و `src/Catalog.Api/Infrastructure/MassTransitEventPublisher.cs`).
 - **CQRS ساده با MediatR:** هر Command/Query با هندلر خودش در یک فایل قرار دارد (`src/Catalog.Api/Features/Products`).
 - **حذف نرم:** حذف فقط وضعیت را تغییر می‌دهد تا ارجاع‌های آینده‌ی سرویس‌های دیگر معتبر بمانند (`src/Catalog.Api/Features/Products/DeleteProduct.cs`).
 - **شناسه‌ی نسخه‌دار:** شناسه‌ها با `Guid.CreateVersion7()` ساخته می‌شوند (`src/Catalog.Api/Features/Products/CreateProduct.cs`).
@@ -87,19 +90,18 @@ docker compose up --build
 ## نتایج
 
 - `dotnet build Catalog.sln` بدون خطا و بدون هشدار انجام شد.
-- `dotnet test` با ۱۱ تست موفق و بدون شکست اجرا شد.
 - Migration اولیه در `src/Catalog.Api/Data/Migrations` تولید و ثبت شده است.
 - سرویس به‌صورت محلی و با اتصال به یک PostgreSQL واقعی اجرا شد؛ `GET /health` پاسخ ۲۰۰ داد و ساخت و خواندن محصول با توکن Admin و Customer به‌صورت واقعی آزموده شد.
 - ساخت ایمیج با `docker compose build` در این محیط تأیید نشد: ایمیج پایه‌ی `mcr.microsoft.com/dotnet/sdk:11.0` هنگام دریافت از رجیستری ناقص دانلود شد و `dotnet restore` داخل کانتینر با خطای `file too short` شکست خورد. این مشکل مربوط به محیط است، نه Dockerfile؛ روی شبکه‌ی سالم باید با `docker compose up --build` بررسی شود.
 
 محدودیت‌های شناخته‌شده:
 
-- هیچ ارتباط شبکه‌ای با سایر سرویس‌ها وجود ندارد؛ رویدادها فقط لاگ می‌شوند.
+- رویدادهای Catalog روی RabbitMQ منتشر می‌شوند، اما هنوز مصرف‌کننده‌ای در سرویس‌های دیگر ندارند.
 - احراز هویت فقط بر اساس نقش است و مدل مجوز ریزدانه ندارد.
 
 ## یادداشت‌ها
 
-- در فاز بعد، رویدادهای `ProductCreated`، `ProductUpdated` و `ProductDeactivated` باید به یک Message Broker متصل شوند تا سرویس Orders از تغییر قیمت و موجودی مطلع شود.
+- رویدادهای `ProductCreated`، `ProductUpdated` و `ProductDeactivated` روی RabbitMQ منتشر می‌شوند؛ در فاز بعد می‌توان برای آن‌ها مصرف‌کننده (مثلاً در Orders) اضافه کرد.
 - سرویس Orders در فاز بعد اطلاعات محصول را از همین سرویس (HTTP یا رویداد) دریافت خواهد کرد؛ بنابراین شناسه‌ی محصول باید پایدار بماند و حذف واقعی انجام نشود.
 
 </div>

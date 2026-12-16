@@ -1,6 +1,4 @@
-using Identity.Api.Abstractions;
-
-namespace Identity.Api.Events;
+namespace MiniShop.Contracts.Identity;
 
 public record UserRegistered(
     Guid EventId,
@@ -8,4 +6,4 @@ public record UserRegistered(
     Guid UserId,
     string Email,
     string FullName,
-    string Role) : IDomainEvent;
+    string Role);

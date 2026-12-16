@@ -1,11 +1,13 @@
 FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
 WORKDIR /src
 
-COPY src/Catalog.Api/Catalog.Api.csproj src/Catalog.Api/
-RUN dotnet restore src/Catalog.Api/Catalog.Api.csproj
+COPY shared/MiniShop.Contracts/MiniShop.Contracts.csproj shared/MiniShop.Contracts/
+COPY services/catalog/src/Catalog.Api/Catalog.Api.csproj services/catalog/src/Catalog.Api/
+RUN dotnet restore services/catalog/src/Catalog.Api/Catalog.Api.csproj
 
-COPY src/Catalog.Api/ src/Catalog.Api/
-RUN dotnet publish src/Catalog.Api/Catalog.Api.csproj -c Release -o /app/publish --no-restore
+COPY shared/ shared/
+COPY services/catalog/src/Catalog.Api/ services/catalog/src/Catalog.Api/
+RUN dotnet publish services/catalog/src/Catalog.Api/Catalog.Api.csproj -c Release -o /app/publish --no-restore
 
 FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS final
 WORKDIR /app

@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Payments.Api.Abstractions;
 using Payments.Api.Data;
 using Payments.Api.Entities;
-using Payments.Api.Events;
+using MiniShop.Contracts.Payments;
 
 namespace Payments.Api.Services;
 

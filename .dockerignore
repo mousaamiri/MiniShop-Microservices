@@ -1,0 +1,21 @@
+# The compose build context is the repository root, because every API project
+# references shared/MiniShop.Contracts. Keep the context small and never ship
+# local secrets or git worktrees into the image.
+
+**/bin/
+**/obj/
+**/TestResults/
+**/.vs/
+**/.vscode/
+**/.idea/
+
+.git/
+.gitattributes
+.worktrees/
+
+.env
+*.env.local
+appsettings.Local.json
+
+docs/
+*.md
