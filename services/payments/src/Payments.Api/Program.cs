@@ -3,12 +3,14 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
-using Microsoft.Extensions.Options;
 using Payments.Api.Abstractions;
 using Payments.Api.Data;
 using Payments.Api.Infrastructure;
 using Payments.Api.Services;
+
 using Serilog;
+
+using MassTransit;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -49,8 +51,22 @@ builder.Services.AddMediatR(configuration =>
 
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<PaymentService>();
-builder.Services.AddScoped<IEventPublisher, LoggingEventPublisher>();
+builder.Services.AddScoped<IEventPublisher, MassTransitEventPublisher>();
 builder.Services.AddScoped<IPaymentGateway, FakePaymentGateway>();
+
+builder.Services.AddMassTransit(busConfigurator =>
+{
+    busConfigurator.SetKebabCaseEndpointNameFormatter();
+    busConfigurator.UsingRabbitMq((context, rabbitConfigurator) =>
+    {
+        rabbitConfigurator.Host(new Uri(builder.Configuration["RabbitMq:HostName"]!), hostConfigurator =>
+        {
+            hostConfigurator.Username(builder.Configuration["RabbitMq:Username"]!);
+            hostConfigurator.Password(builder.Configuration["RabbitMq:Password"]!);
+        });
+        rabbitConfigurator.ConfigureEndpoints(context);
+    });
+});
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer();

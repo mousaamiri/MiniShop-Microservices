@@ -73,10 +73,29 @@ services:
     networks:
       - minishop
 
+  rabbitmq:
+      image: rabbitmq:management
+      container_name: rabbitmq
+      hostname: rabbitmq
+      volumes:
+        - rabbitmq-data:/var/lib/rabbitmq
+      environment:
+        RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER:-guest}
+        RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:-guest}
+      ports:
+        - "5672:5672"
+        - "15672:15672"
+      healthcheck:
+        test: ["CMD", "rabbitmq-diagnostics", "ping"]
+        interval: 5s
+        retries: 5
+      networks:
+        - minishop
+
   identity-api:
     build:
-      context: ./services/identity
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: services/identity/Dockerfile
     environment:
       ASPNETCORE_URLS: http://+:8080
       ASPNETCORE_ENVIRONMENT: Development
@@ -88,6 +107,9 @@ services:
       Jwt__SigningKey: ${JWT_SIGNING_KEY:-development-only-signing-key-change-me-32+}
       Seed__AdminEmail: ${SEED_ADMIN_EMAIL:-admin@minishop.local}
       Seed__AdminPassword: ${SEED_ADMIN_PASSWORD:-Admin123!}
+      RabbitMq__HostName: ${RABBITMQ_HOSTNAME:-rabbitmq://rabbitmq}
+      RabbitMq__Username: ${RABBITMQ_USERNAME:-guest}
+      RabbitMq__Password: ${RABBITMQ_PASSWORD:-guest}
     ports:
       - "5101:8080"
     depends_on:
@@ -98,8 +120,8 @@ services:
 
   catalog-api:
     build:
-      context: ./services/catalog
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: services/catalog/Dockerfile
     environment:
       ASPNETCORE_URLS: http://+:8080
       ASPNETCORE_ENVIRONMENT: Development
@@ -109,9 +131,14 @@ services:
       Jwt__Issuer: ${JWT_ISSUER:-minishop-identity}
       Jwt__Audience: ${JWT_AUDIENCE:-minishop-clients}
       Jwt__SigningKey: ${JWT_SIGNING_KEY:-development-only-signing-key-change-me-32+}
+      RabbitMq__HostName: ${RABBITMQ_HOSTNAME:-rabbitmq://rabbitmq}
+      RabbitMq__Username: ${RABBITMQ_USERNAME:-guest}
+      RabbitMq__Password: ${RABBITMQ_PASSWORD:-guest}
     ports:
       - "5102:8080"
     depends_on:
+      rabbitmq:
+        condition: service_healthy
       catalog-db:
         condition: service_healthy
     networks:
@@ -119,8 +146,8 @@ services:
 
   orders-api:
     build:
-      context: ./services/orders
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: services/orders/Dockerfile
     environment:
       ASPNETCORE_URLS: http://+:8080
       ASPNETCORE_ENVIRONMENT: Development
@@ -131,18 +158,23 @@ services:
       Jwt__Audience: ${JWT_AUDIENCE:-minishop-clients}
       Jwt__SigningKey: ${JWT_SIGNING_KEY:-development-only-signing-key-change-me-32+}
       Services__Catalog__BaseUrl: ${CATALOG_BASE_URL:-http://catalog-api:8080}
+      RabbitMq__HostName: ${RABBITMQ_HOSTNAME:-rabbitmq://rabbitmq}
+      RabbitMq__Username: ${RABBITMQ_USERNAME:-guest}
+      RabbitMq__Password: ${RABBITMQ_PASSWORD:-guest}
     ports:
       - "5103:8080"
     depends_on:
       orders-db:
+        condition: service_healthy
+      rabbitmq:
         condition: service_healthy
     networks:
       - minishop
 
   payments-api:
     build:
-      context: ./services/payments
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: services/payments/Dockerfile
     environment:
       ASPNETCORE_URLS: http://+:8080
       ASPNETCORE_ENVIRONMENT: Development
@@ -152,10 +184,15 @@ services:
       Jwt__Issuer: ${JWT_ISSUER:-minishop-identity}
       Jwt__Audience: ${JWT_AUDIENCE:-minishop-clients}
       Jwt__SigningKey: ${JWT_SIGNING_KEY:-development-only-signing-key-change-me-32+}
+      RabbitMq__HostName: ${RABBITMQ_HOSTNAME:-rabbitmq://rabbitmq}
+      RabbitMq__Username: ${RABBITMQ_USERNAME:-guest}
+      RabbitMq__Password: ${RABBITMQ_PASSWORD:-guest}
     ports:
       - "5104:8080"
     depends_on:
       payments-db:
+        condition: service_healthy
+      rabbitmq:
         condition: service_healthy
     networks:
       - minishop
@@ -165,7 +202,8 @@ volumes:
   catalog-db-data:
   orders-db-data:
   payments-db-data:
-
+  rabbitmq-data:
+  
 networks:
   minishop:
     driver: bridge

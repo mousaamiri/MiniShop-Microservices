@@ -11,6 +11,8 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{0AB3BF05
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Identity.Tests", "tests\Identity.Tests\Identity.Tests.csproj", "{446F45B5-D3F8-41F1-9E04-A656D237A35B}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MiniShop.Contracts", "..\..\shared\MiniShop.Contracts\MiniShop.Contracts.csproj", "{F4C098BB-92AC-43E7-AECA-F7BA05E46920}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -45,6 +47,18 @@ Global
 		{446F45B5-D3F8-41F1-9E04-A656D237A35B}.Release|x64.Build.0 = Release|Any CPU
 		{446F45B5-D3F8-41F1-9E04-A656D237A35B}.Release|x86.ActiveCfg = Release|Any CPU
 		{446F45B5-D3F8-41F1-9E04-A656D237A35B}.Release|x86.Build.0 = Release|Any CPU
+		{F4C098BB-92AC-43E7-AECA-F7BA05E46920}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{F4C098BB-92AC-43E7-AECA-F7BA05E46920}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{F4C098BB-92AC-43E7-AECA-F7BA05E46920}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{F4C098BB-92AC-43E7-AECA-F7BA05E46920}.Debug|x64.Build.0 = Debug|Any CPU
+		{F4C098BB-92AC-43E7-AECA-F7BA05E46920}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{F4C098BB-92AC-43E7-AECA-F7BA05E46920}.Debug|x86.Build.0 = Debug|Any CPU
+		{F4C098BB-92AC-43E7-AECA-F7BA05E46920}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{F4C098BB-92AC-43E7-AECA-F7BA05E46920}.Release|Any CPU.Build.0 = Release|Any CPU
+		{F4C098BB-92AC-43E7-AECA-F7BA05E46920}.Release|x64.ActiveCfg = Release|Any CPU
+		{F4C098BB-92AC-43E7-AECA-F7BA05E46920}.Release|x64.Build.0 = Release|Any CPU
+		{F4C098BB-92AC-43E7-AECA-F7BA05E46920}.Release|x86.ActiveCfg = Release|Any CPU
+		{F4C098BB-92AC-43E7-AECA-F7BA05E46920}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

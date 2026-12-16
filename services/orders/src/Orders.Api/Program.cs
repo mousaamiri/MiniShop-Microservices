@@ -1,4 +1,5 @@
-﻿using System.Text;
+using System.Text;
+using MassTransit;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -8,6 +9,7 @@ using Orders.Api.Abstractions;
 using Orders.Api.Data;
 using Orders.Api.Infrastructure;
 using Orders.Api.Services;
+
 using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -45,9 +47,23 @@ builder.Services.AddMediatR(configuration =>
     configuration.RegisterServicesFromAssemblyContaining<Program>());
 
 builder.Services.AddSingleton(TimeProvider.System);
-builder.Services.AddScoped<IEventPublisher, LoggingEventPublisher>();
+builder.Services.AddScoped<IEventPublisher, MassTransitEventPublisher>();
 builder.Services.AddScoped<IProductCatalogClient, FakeProductCatalogClient>();
 builder.Services.AddScoped<OrderService>();
+
+builder.Services.AddMassTransit(busConfigurator =>
+{
+    busConfigurator.SetKebabCaseEndpointNameFormatter();
+    busConfigurator.UsingRabbitMq((context, rabbitConfigurator) =>
+    {
+        rabbitConfigurator.Host(new Uri(builder.Configuration["RabbitMq:HostName"]!), hostConfigurator =>
+        {
+            hostConfigurator.Username(builder.Configuration["RabbitMq:Username"]!);
+            hostConfigurator.Password(builder.Configuration["RabbitMq:Password"]!);
+        });
+        rabbitConfigurator.ConfigureEndpoints(context);
+    });
+});
 
 builder.Services.AddDbContext<OrdersDbContext>(options =>
     options.UseNpgsql(builder.Configuration["ConnectionStrings:Default"]));

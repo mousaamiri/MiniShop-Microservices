@@ -1,5 +1,3 @@
-using Identity.Api.Abstractions;
-
 namespace Identity.Api.Events;
 
 public record UserRegistered(
@@ -8,4 +6,4 @@ public record UserRegistered(
     Guid UserId,
     string Email,
     string FullName,
-    string Role) : IDomainEvent;
+    string Role);

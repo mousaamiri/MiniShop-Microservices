@@ -1,0 +1,22 @@
+<Solution>
+  <Folder Name="/services/" />
+  <Folder Name="/services/catalog/">
+    <Project Path="services/catalog/src/Catalog.Api/Catalog.Api.csproj" />
+    <Project Path="services/catalog/tests/Catalog.Tests/Catalog.Tests.csproj" />
+  </Folder>
+  <Folder Name="/services/identity/">
+    <Project Path="services/identity/src/Identity.Api/Identity.Api.csproj" />
+    <Project Path="services/identity/tests/Identity.Tests/Identity.Tests.csproj" />
+  </Folder>
+  <Folder Name="/services/orders/">
+    <Project Path="services/orders/src/Orders.Api/Orders.Api.csproj" />
+    <Project Path="services/orders/tests/Orders.Tests/Orders.Tests.csproj" />
+  </Folder>
+  <Folder Name="/services/payments/">
+    <Project Path="services/payments/src/Payments.Api/Payments.Api.csproj" />
+    <Project Path="services/payments/tests/Payments.Tests/Payments.Tests.csproj" />
+  </Folder>
+  <Folder Name="/shared/">
+    <Project Path="shared/MiniShop.Contracts/MiniShop.Contracts.csproj" />
+  </Folder>
+</Solution>
