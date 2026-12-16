@@ -29,11 +29,28 @@
       Jwt__Audience: ${JWT_AUDIENCE:-minishop-clients}
       Jwt__SigningKey: ${JWT_SIGNING_KEY:-development-only-signing-key-change-me-32+}
       Services__Catalog__BaseUrl: ${CATALOG_BASE_URL:-http://catalog:8080}
+      RabbitMq__HostName: ${RABBITMQ_HOSTNAME:-rabbitmq://rabbitmq}
+      RabbitMq__Username: ${RABBITMQ_USERNAME:-guest}
+      RabbitMq__Password: ${RABBITMQ_PASSWORD:-guest}
     ports:
       - "5103:8080"
     depends_on:
       orders-db:
         condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  rabbitmq:
+    image: rabbitmq:4-management
+    hostname: rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
 
 volumes:
   orders-db-data:

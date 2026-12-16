@@ -74,23 +74,24 @@ services:
       - minishop
 
   rabbitmq:
-      image: rabbitmq:management
-      container_name: rabbitmq
-      hostname: rabbitmq
-      volumes:
-        - rabbitmq-data:/var/lib/rabbitmq
-      environment:
-        RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER:-guest}
-        RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:-guest}
-      ports:
-        - "5672:5672"
-        - "15672:15672"
-      healthcheck:
-        test: ["CMD", "rabbitmq-diagnostics", "ping"]
-        interval: 5s
-        retries: 5
-      networks:
-        - minishop
+    image: rabbitmq:4-management
+    container_name: rabbitmq
+    hostname: rabbitmq
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER:-guest}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:-guest}
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - minishop
 
   identity-api:
     build:
@@ -114,6 +115,8 @@ services:
       - "5101:8080"
     depends_on:
       identity-db:
+        condition: service_healthy
+      rabbitmq:
         condition: service_healthy
     networks:
       - minishop
