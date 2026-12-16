@@ -1,4 +1,4 @@
-namespace Catalog.Api.Events;
+namespace MiniShop.Contracts.Catalog;
 
 public record ProductCreated(
     Guid EventId,

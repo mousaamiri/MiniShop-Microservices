@@ -12,14 +12,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 
-using Serilog;
-
 var builder = WebApplication.CreateBuilder(args);
-
-builder.Host.UseSerilog((context, services, configuration) => configuration
-    .ReadFrom.Configuration(context.Configuration)
-    .Enrich.FromLogContext()
-    .WriteTo.Console());
 
 var jwtIssuer = builder.Configuration["Jwt:Issuer"] ?? "minishop-identity";
 var jwtAudience = builder.Configuration["Jwt:Audience"] ?? "minishop-clients";
@@ -36,6 +29,13 @@ if (string.IsNullOrWhiteSpace(connectionString))
 {
     throw new InvalidOperationException(
         "ConnectionStrings:Default must be configured. Set the ConnectionStrings__Default environment variable.");
+}
+
+var rabbitMqHost = builder.Configuration["RabbitMq:HostName"];
+if (string.IsNullOrWhiteSpace(rabbitMqHost))
+{
+    throw new InvalidOperationException(
+        "RabbitMq:HostName must be configured. Set the RabbitMq__HostName environment variable.");
 }
 
 builder.Services.AddDbContext<IdentityDbContext>(options => options.UseNpgsql(connectionString));
@@ -56,7 +56,7 @@ builder.Services.AddMassTransit(busConfigurator =>
     busConfigurator.SetKebabCaseEndpointNameFormatter();
     busConfigurator.UsingRabbitMq((context, rabbitConfigurator) =>
     {
-        rabbitConfigurator.Host(new Uri(builder.Configuration["RabbitMq:HostName"]!), hostConfigurator =>
+        rabbitConfigurator.Host(new Uri(rabbitMqHost), hostConfigurator =>
         {
             hostConfigurator.Username(builder.Configuration["RabbitMq:Username"]!);
             hostConfigurator.Password(builder.Configuration["RabbitMq:Password"]!);
@@ -129,7 +129,6 @@ await DatabaseInitializer.InitializeAsync(app.Services, app.Configuration);
 
 app.UseMiddleware<CorrelationIdMiddleware>();
 app.UseExceptionHandler();
-app.UseSerilogRequestLogging();
 app.UseSwagger();
 app.UseSwaggerUI();
 

@@ -1,4 +1,4 @@
-namespace Identity.Api.Events;
+namespace MiniShop.Contracts.Identity;
 
 public record UserRegistered(
     Guid EventId,

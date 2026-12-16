@@ -2,7 +2,7 @@ using Catalog.Api.Abstractions;
 using Catalog.Api.Data;
 using Catalog.Api.Dtos;
 using Catalog.Api.Entities;
-using Catalog.Api.Events;
+using MiniShop.Contracts.Catalog;
 using MediatR;
 
 namespace Catalog.Api.Features.Products;

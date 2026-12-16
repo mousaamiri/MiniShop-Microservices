@@ -1,20 +1,20 @@
-﻿using MassTransit;
+using MassTransit;
 
 using MediatR;
+
+using MiniShop.Contracts.Payments;
 
 using Orders.Api.Entities;
 using Orders.Api.Features.UpdateOrderStatus;
 
-using Payments.Api.Events;
-
 namespace Orders.Api.Consumers;
 
-public class PaymentSucceededConcumer(IMediator mediator) : IConsumer<PaymentSucceeded>
+public class PaymentSucceededConsumer(IMediator mediator) : IConsumer<PaymentSucceeded>
 {
     public async Task Consume(ConsumeContext<PaymentSucceeded> context)
     {
         var msg = context.Message;
         var command = new UpdateOrderStatusCommand(msg.OrderId, OrderStatus.Paid);
-        await mediator.Publish(command);
+        await mediator.Send(command, context.CancellationToken);
     }
 }

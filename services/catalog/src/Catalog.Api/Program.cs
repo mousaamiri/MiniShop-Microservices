@@ -8,17 +8,15 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
-using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Host.UseSerilog((context, loggerConfiguration) =>
+var rabbitMqHost = builder.Configuration["RabbitMq:HostName"];
+if (string.IsNullOrWhiteSpace(rabbitMqHost))
 {
-    loggerConfiguration
-        .Enrich.FromLogContext()
-        .WriteTo.Console(
-            outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {CorrelationId} {SourceContext} {Message:lj}{NewLine}{Exception}");
-});
+    throw new InvalidOperationException(
+        "RabbitMq:HostName must be configured. Set the RabbitMq__HostName environment variable.");
+}
 
 builder.Services.AddControllers();
 builder.Services.AddProblemDetails();
@@ -45,7 +43,6 @@ builder.Services.AddMediatR(configuration =>
     configuration.RegisterServicesFromAssemblyContaining<Program>());
 
 builder.Services.AddSingleton(TimeProvider.System);
-//builder.Services.AddScoped<IEventPublisher, LoggingEventPublisher>();
 builder.Services.AddScoped<IEventPublisher, MassTransitEventPublisher>();
 
 builder.Services.AddMassTransit(busConfigurator =>
@@ -53,7 +50,7 @@ builder.Services.AddMassTransit(busConfigurator =>
     busConfigurator.SetKebabCaseEndpointNameFormatter();
     busConfigurator.UsingRabbitMq((context, rabbitConfigurator) =>
     {
-        rabbitConfigurator.Host(new Uri(builder.Configuration["RabbitMq:HostName"]!), hostConfigurator =>
+        rabbitConfigurator.Host(new Uri(rabbitMqHost), hostConfigurator =>
         {
             hostConfigurator.Username(builder.Configuration["RabbitMq:Username"]!);
             hostConfigurator.Password(builder.Configuration["RabbitMq:Password"]!);
@@ -141,7 +138,6 @@ builder.Services.AddCors(options =>
 var app = builder.Build();
 
 app.UseMiddleware<CorrelationIdMiddleware>();
-app.UseSerilogRequestLogging();
 
 app.UseSwagger();
 app.UseSwaggerUI(options =>
