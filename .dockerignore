@@ -16,7 +16,6 @@
 .env
 *.env.local
 appsettings.Local.json
-appsettings.Development.json
 
 docs/
 *.md
