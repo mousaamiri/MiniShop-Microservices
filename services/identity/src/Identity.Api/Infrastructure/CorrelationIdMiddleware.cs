@@ -1,5 +1,3 @@
-using Serilog.Context;
-
 namespace Identity.Api.Infrastructure;
 
 public class CorrelationIdMiddleware
@@ -22,9 +20,6 @@ public class CorrelationIdMiddleware
 
         context.Response.Headers[HeaderName] = correlationId;
 
-        using (LogContext.PushProperty("CorrelationId", correlationId))
-        {
-            await _next(context);
-        }
+        await _next(context);
     }
 }

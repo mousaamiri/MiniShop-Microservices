@@ -1,11 +1,13 @@
 ﻿FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
 WORKDIR /src
 
-COPY src/Orders.Api/Orders.Api.csproj src/Orders.Api/
-RUN dotnet restore src/Orders.Api/Orders.Api.csproj
+COPY shared/MiniShop.Contracts/MiniShop.Contracts.csproj shared/MiniShop.Contracts/
+COPY services/orders/src/Orders.Api/Orders.Api.csproj services/orders/src/Orders.Api/
+RUN dotnet restore services/orders/src/Orders.Api/Orders.Api.csproj
 
-COPY src/Orders.Api/ src/Orders.Api/
-RUN dotnet publish src/Orders.Api/Orders.Api.csproj -c Release -o /app/publish --no-restore
+COPY shared/ shared/
+COPY services/orders/src/Orders.Api/ services/orders/src/Orders.Api/
+RUN dotnet publish services/orders/src/Orders.Api/Orders.Api.csproj -c Release -o /app/publish --no-restore
 
 FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS final
 WORKDIR /app

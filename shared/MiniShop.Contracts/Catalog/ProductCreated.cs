@@ -1,6 +1,6 @@
-namespace Catalog.Api.Events;
+namespace MiniShop.Contracts.Catalog;
 
-public record ProductUpdated(
+public record ProductCreated(
     Guid EventId,
     DateTime OccurredAtUtc,
     Guid ProductId,

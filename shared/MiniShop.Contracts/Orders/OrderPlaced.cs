@@ -1,4 +1,4 @@
-namespace Orders.Api.Events;
+namespace MiniShop.Contracts.Orders;
 
 public sealed record OrderPlaced(
     Guid EventId,

@@ -3,20 +3,21 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
-using Microsoft.Extensions.Options;
 using Payments.Api.Abstractions;
 using Payments.Api.Data;
 using Payments.Api.Infrastructure;
 using Payments.Api.Services;
-using Serilog;
+
+using MassTransit;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Host.UseSerilog((context, _, configuration) => configuration
-    .ReadFrom.Configuration(context.Configuration)
-    .Enrich.FromLogContext()
-    .WriteTo.Console(outputTemplate:
-        "[{Timestamp:HH:mm:ss} {Level:u3}] [{CorrelationId}] {SourceContext}: {Message:lj}{NewLine}{Exception}"));
+var rabbitMqHost = builder.Configuration["RabbitMq:HostName"];
+if (string.IsNullOrWhiteSpace(rabbitMqHost))
+{
+    throw new InvalidOperationException(
+        "RabbitMq:HostName must be configured. Set the RabbitMq__HostName environment variable.");
+}
 
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
@@ -49,8 +50,23 @@ builder.Services.AddMediatR(configuration =>
 
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<PaymentService>();
-builder.Services.AddScoped<IEventPublisher, LoggingEventPublisher>();
+builder.Services.AddScoped<IEventPublisher, MassTransitEventPublisher>();
 builder.Services.AddScoped<IPaymentGateway, FakePaymentGateway>();
+
+builder.Services.AddMassTransit(busConfigurator =>
+{
+    busConfigurator.SetKebabCaseEndpointNameFormatter();
+    busConfigurator.AddConsumers(typeof(Program).Assembly);
+    busConfigurator.UsingRabbitMq((context, rabbitConfigurator) =>
+    {
+        rabbitConfigurator.Host(new Uri(rabbitMqHost), hostConfigurator =>
+        {
+            hostConfigurator.Username(builder.Configuration["RabbitMq:Username"]!);
+            hostConfigurator.Password(builder.Configuration["RabbitMq:Password"]!);
+        });
+        rabbitConfigurator.ConfigureEndpoints(context);
+    });
+});
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer();
@@ -99,8 +115,6 @@ var app = builder.Build();
 
 app.UseMiddleware<CorrelationIdMiddleware>();
 app.UseMiddleware<ExceptionHandlingMiddleware>();
-
-app.UseSerilogRequestLogging();
 
 app.UseSwagger();
 app.UseSwaggerUI();

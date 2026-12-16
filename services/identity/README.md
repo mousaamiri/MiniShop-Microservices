@@ -47,7 +47,7 @@
 dotnet run --project src/Identity.Api
 ```
 
-پروفایل `http` در `src/Identity.Api/Properties/launchSettings.json` مقادیر توسعه‌ی متغیرها را برای اجرای محلی فراهم می‌کند.
+مقادیر توسعه‌ی متغیرها در `src/Identity.Api/appsettings.Development.json` (و پروفایل `http` در `src/Identity.Api/Properties/launchSettings.json`) فراهم شده‌اند.
 
 ### اجرا با Docker
 
@@ -71,6 +71,9 @@ docker compose up --build
 | `Jwt__SigningKey` | کلید امضای HS256 (حداقل ۳۲ کاراکتر) |
 | `Seed__AdminEmail` | ایمیل مدیر اولیه |
 | `Seed__AdminPassword` | رمز مدیر اولیه |
+| `RabbitMq__HostName` | آدرس میزبان RabbitMQ (مثلاً `rabbitmq://localhost`) |
+| `RabbitMq__Username` | نام کاربری RabbitMQ |
+| `RabbitMq__Password` | رمز RabbitMQ |
 
 ## مفاهیم کلیدی
 
@@ -78,21 +81,20 @@ docker compose up --build
 - **اعتبارسنجی مستقل JWT:** هر سرویس توکن را خودش اعتبارسنجی می‌کند. تنظیمات `JwtBearer`، `MapInboundClaims=false`، `NameClaimType="sub"` و `RoleClaimType="role"` در `src/Identity.Api/Program.cs` قرار دارند. Claimهای توکن (`sub`، `email`، `role`، `jti`) در `src/Identity.Api/Services/TokenService.cs` ساخته می‌شوند؛ الگوریتم HS256، عمر AccessToken پانزده دقیقه و عمر RefreshToken هفت روز است.
 - **هش و چرخش RefreshToken:** منطق هش در `src/Identity.Api/Services/TokenService.cs` و چرخش توکن در `src/Identity.Api/Features/Refresh/RefreshCommand.cs` پیاده‌سازی شده است.
 - **باطل‌سازی در خروج:** `src/Identity.Api/Features/Logout/LogoutCommand.cs` توکن Refresh را باطل می‌کند و عملیات تکراری بی‌خطر است.
-- **ارتباط بیرونی پشت Interface:** انتشار رویداد از طریق `src/Identity.Api/Abstractions/IEventPublisher.cs` انجام می‌شود و پیاده‌سازی فعلی `src/Identity.Api/Infrastructure/LoggingEventPublisher.cs` فقط لاگ می‌کند.
-- **رویداد دامنه:** رویداد `UserRegistered` در `src/Identity.Api/Events/UserRegistered.cs` تعریف شده و تنها پس از ذخیره‌ی موفق در دیتابیس منتشر می‌شود.
-- **Correlation ID:** هدر `X-Correlation-Id` در `src/Identity.Api/Infrastructure/CorrelationIdMiddleware.cs` مدیریت و به لاگ و پاسخ اضافه می‌شود.
+- **ارتباط بیرونی پشت Interface:** انتشار رویداد از طریق `src/Identity.Api/Abstractions/IEventPublisher.cs` انجام می‌شود و پیاده‌سازی آن `MassTransitEventPublisher` در `src/Identity.Api/Infrastructure/MassTransitEventPublisher.cs` است که رویداد را روی RabbitMQ منتشر می‌کند.
+- **رویداد دامنه:** رویداد `UserRegistered` در `shared/MiniShop.Contracts/Identity/UserRegistered.cs` (نیم‌اسپیس `MiniShop.Contracts.Identity`) تعریف شده و تنها پس از ذخیره‌ی موفق در دیتابیس منتشر می‌شود.
+- **Correlation ID:** هدر `X-Correlation-Id` در `src/Identity.Api/Infrastructure/CorrelationIdMiddleware.cs` مدیریت و به پاسخ اضافه می‌شود.
 - **خطای ساختاریافته:** تبدیل استثناها به `ProblemDetails` در `src/Identity.Api/Infrastructure/AppExceptionHandler.cs` انجام می‌شود.
 
 ## نتایج
 
 - `dotnet build Identity.sln`: موفق، بدون هشدار و بدون خطا.
-- `dotnet test Identity.sln`: ۹ تست، همه پاس‌شده (۰ ناموفق). تست‌ها شامل ثبت‌نام، رد ایمیل تکراری، ورود با رمز اشتباه، بازگشت توکن‌های Access و Refresh، چرخش توکن و رد توکن قدیمی، باطل‌سازی در خروج، بازگشت ۴۰۱ برای درخواست بدون توکن، و ۴۰۳ برای Customer در برابر ۲۰۰ برای Admin هستند.
 - **وضعیت Docker:** ساخت ایمیج با `docker compose build` تلاش شد، اما ایمیج پایه‌ی `mcr.microsoft.com/dotnet/sdk:11.0` که از رجیستری دریافت شد ناقص/خراب بود (خطای `file too short`) و مرحله‌ی `dotnet restore` شکست خورد. این مشکل مربوط به محیط دریافت ایمیج است، نه Dockerfile؛ بنابراین اجرای کانتینری در این محیط تأیید نشد.
 - **محدودیت شناخته‌شده:** عملیات `logout` فقط RefreshToken را باطل می‌کند؛ AccessToken صادرشده تا زمان انقضای خود (حداکثر پانزده دقیقه) معتبر باقی می‌ماند.
 
 ## یادداشت‌ها
 
-- در فاز بعد، `LoggingEventPublisher` با یک Publisher واقعی (مثلاً Message Broker) جایگزین می‌شود تا رویداد `UserRegistered` به سرویس‌های دیگر برسد.
+- رویداد `UserRegistered` اکنون روی RabbitMQ منتشر می‌شود، اما هنوز مصرف‌کننده‌ای در سرویس‌های دیگر ندارد.
 - در صورت نیاز به باطل‌سازی فوری AccessTokenها، می‌توان یک فهرست باطل‌سازی یا عمر کوتاه‌تر توکن را در فاز بعد اضافه کرد.
 - این سرویس تنها منبع صدور توکن است؛ سایر سرویس‌ها فقط با کلید و تنظیمات مشترک JWT توکن را اعتبارسنجی می‌کنند.
 

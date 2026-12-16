@@ -1,7 +1,7 @@
 using Catalog.Api.Abstractions;
 using Catalog.Api.Data;
 using Catalog.Api.Dtos;
-using Catalog.Api.Events;
+using MiniShop.Contracts.Catalog;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 

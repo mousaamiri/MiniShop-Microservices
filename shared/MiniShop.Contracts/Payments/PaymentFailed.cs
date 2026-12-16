@@ -1,4 +1,4 @@
-namespace Payments.Api.Events;
+namespace MiniShop.Contracts.Payments;
 
 public sealed record PaymentFailed(
     Guid EventId,

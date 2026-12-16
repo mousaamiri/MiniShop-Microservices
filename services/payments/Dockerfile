@@ -1,11 +1,13 @@
 FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
 WORKDIR /src
 
-COPY src/Payments.Api/Payments.Api.csproj src/Payments.Api/
-RUN dotnet restore src/Payments.Api/Payments.Api.csproj
+COPY shared/MiniShop.Contracts/MiniShop.Contracts.csproj shared/MiniShop.Contracts/
+COPY services/payments/src/Payments.Api/Payments.Api.csproj services/payments/src/Payments.Api/
+RUN dotnet restore services/payments/src/Payments.Api/Payments.Api.csproj
 
-COPY src/ src/
-RUN dotnet publish src/Payments.Api/Payments.Api.csproj -c Release -o /app/publish --no-restore
+COPY shared/ shared/
+COPY services/payments/src/Payments.Api/ services/payments/src/Payments.Api/
+RUN dotnet publish services/payments/src/Payments.Api/Payments.Api.csproj -c Release -o /app/publish --no-restore
 
 FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS final
 WORKDIR /app

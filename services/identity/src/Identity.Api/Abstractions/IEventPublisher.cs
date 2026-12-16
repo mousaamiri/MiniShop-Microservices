@@ -2,5 +2,5 @@ namespace Identity.Api.Abstractions;
 
 public interface IEventPublisher
 {
-    Task PublishAsync(IDomainEvent domainEvent, CancellationToken cancellationToken = default);
+    Task PublishAsync<TEvent>(TEvent @event, CancellationToken cancellationToken = default) where TEvent: class;
 }

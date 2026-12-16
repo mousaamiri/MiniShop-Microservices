@@ -32,9 +32,12 @@ All configuration is read from environment variables. Double underscore `__` map
 | `Seed__AdminEmail` | Identity only | `admin@minishop.local` | Development only |
 | `Seed__AdminPassword` | Identity only | `Admin123!` | Development only |
 | `Services__Catalog__BaseUrl` | Orders only | `http://catalog:8080` | Reserved, not used yet |
+| `RabbitMq__HostName` | yes | `rabbitmq://localhost` | MassTransit host URI |
+| `RabbitMq__Username` | yes | `guest` | RabbitMQ username |
+| `RabbitMq__Password` | yes | `guest` | RabbitMQ password |
 | `ASPNETCORE_URLS` | Docker | `http://+:8080` | Container listens on 8080 |
 
-`.env` files are never committed. `.env.example` files contain development-only values and say so explicitly.
+`.env` files are never committed. `.env.example` files contain development-only values and say so explicitly. Each API also ships an `appsettings.Development.json` with local debug defaults (Postgres on localhost, JWT, RabbitMQ on localhost); it is loaded automatically when `ASPNETCORE_ENVIRONMENT=Development`.
 
 ## 3. JWT contract
 
@@ -75,7 +78,11 @@ Validation errors use the standard `ValidationProblemDetails` shape with an `err
 
 ## 6. Domain events
 
-Events are `record` types with `EventId` (Guid) and `OccurredAtUtc` (DateTime) plus domain fields. They are published only after a successful database save, through `IEventPublisher`. The current implementation is `LoggingEventPublisher`, which only writes a structured log entry.
+Integration events are `record` types with `EventId` (Guid) and `OccurredAtUtc` (DateTime) plus domain fields. They live in the shared project `shared/MiniShop.Contracts` under the `MiniShop.Contracts.<Area>` namespaces (`MiniShop.Contracts.Catalog`, `.Identity`, `.Orders`, `.Payments`).
+
+Events are published only after a successful database save, through each service's `IEventPublisher`, whose implementation is `MassTransitEventPublisher` (`IPublishEndpoint.Publish`). The broker is RabbitMQ, configured with MassTransit (`RabbitMq__*` variables) and kebab-case endpoint names.
+
+Consumers implement `IConsumer<TEvent>` and are registered in `Program.cs` with `AddConsumers(typeof(Program).Assembly)`. Each consumer dispatches its work through `IMediator.Send` and passes `context.CancellationToken`.
 
 | Event | Service | Fields |
 | --- | --- | --- |
@@ -86,6 +93,16 @@ Events are `record` types with `EventId` (Guid) and `OccurredAtUtc` (DateTime) p
 | `OrderPlaced` | Orders | `EventId`, `OccurredAtUtc`, `OrderId`, `UserId`, `TotalAmount`, `ItemCount` |
 | `PaymentSucceeded` | Payments | `EventId`, `OccurredAtUtc`, `PaymentId`, `OrderId`, `UserId`, `Amount` |
 | `PaymentFailed` | Payments | `EventId`, `OccurredAtUtc`, `PaymentId`, `OrderId`, `UserId`, `Amount`, `Reason` |
+
+### Consumers
+
+| Consumer | Service | Consumes | Action |
+| --- | --- | --- | --- |
+| `OrderPlacedConsumer` | Payments | `OrderPlaced` | Creates a pending payment (`CreatePaymentCommand`) |
+| `PaymentSucceededConsumer` | Orders | `PaymentSucceeded` | Marks the order as `Paid` (`UpdateOrderStatusCommand`) |
+| `PaymentFailedConsumer` | Orders | `PaymentFailed` | Cancels the order (`UpdateOrderStatusCommand`) |
+
+`UserRegistered`, `ProductCreated`, `ProductUpdated` and `ProductDeactivated` are published but currently have no consumers.
 
 ## 7. Service folder structure
 
@@ -105,10 +122,10 @@ services/<name>/
     Data/            (DbContext + Migrations)
     Abstractions/    (interfaces to the outside world)
     Infrastructure/  (Fake implementations, publishers)
-    Events/
+    Consumers/       (MassTransit consumers, where the service consumes events)
     Features/        (MediatR requests and handlers, one folder per feature)
     Program.cs
-  tests/<Name>.Tests/
+    appsettings.Development.json
 ```
 
 `Features/` holds the CQRS slice: one file per command or query containing the request record and its handler. `Services/` holds the plain business logic classes that handlers call. Controllers stay thin and only call `IMediator`.
@@ -120,17 +137,13 @@ All services use the same versions so restores stay reproducible.
 | Package | Version |
 | --- | --- |
 | `MediatR` | `12.5.0` |
+| `MassTransit.RabbitMQ` | `8.5.13` |
 | `Microsoft.EntityFrameworkCore.Design` | `11.0.1` |
 | `Npgsql.EntityFrameworkCore.PostgreSQL` | `11.0.0` |
 | `Microsoft.AspNetCore.Authentication.JwtBearer` | `11.0.1` |
-| `Serilog.AspNetCore` | `11.0.1` |
 | `Swashbuckle.AspNetCore` | `11.0.1` |
-| `Microsoft.AspNetCore.Mvc.Testing` | `11.0.1` (tests) |
-| `Microsoft.EntityFrameworkCore.Sqlite` | `11.0.1` (tests) |
-| `Microsoft.EntityFrameworkCore.InMemory` | `11.0.1` (tests) |
 
 `MediatR` is pinned to 12.5.0 on purpose: 13 and later are commercial releases.
-Tests may use either the SQLite or the InMemory provider; the InMemory provider is the simpler choice and is preferred unless a test needs real SQL behaviour.
 
 `dotnet-ef` 11.0.1 is installed globally, so migrations can be generated with `dotnet ef migrations add <Name> --project src/<Name>.Api`.
 
@@ -139,8 +152,7 @@ Tests may use either the SQLite or the InMemory provider; the InMemory provider 
 - Ids are `Guid` created in the application with `Guid.CreateVersion7()`.
 - All timestamps are UTC and come from `TimeProvider` (`TimeProvider.System` in production).
 - Entity-to-DTO mapping is written by hand in a `static` mapper class per service. No AutoMapper.
-- Correlation id: read `X-Correlation-Id` from the request; if absent, generate one; echo it on the response and include it in the Serilog log scope.
-- Serilog writes structured logs to console with a `CorrelationId` property.
+- Correlation id: read `X-Correlation-Id` from the request; if absent, generate one; echo it on the response.
 - Swagger UI is enabled with a Bearer security scheme so a token can be pasted in.
 - `Guid` route parameters are validated; malformed ids return 404/400 via model binding.
 
@@ -150,7 +162,6 @@ Conventional Commits, English, granular, scope = service name or `repo`/`docs`/`
 
 ```
 feat(catalog): add product entity and dbcontext
-test(orders): cover order cancellation rules
 build(identity): add dockerfile
 docs(payments): add readme
 chore(repo): initialize repository with base configuration
